@@ -236,4 +236,290 @@ function parseNotes(text){
     line=line.replace(/^[\s•·▪●○◦\-–—*]+/,'').trim();
     if(!line||/^\d{1,2}:\d{2}$/.test(line))return;
     const hm=line.match(/^(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?\.?\s*[,:\-–—]?\s*(.*)$/);
- 
+    if(hm&&!/\dx\d/.test(line)&&!/символов/i.test(line)){
+      const rest=hm[4],rl=rest.toLowerCase();let type='';
+      for(const t of TYPES){if(rl.indexOf(t[0])>=0){type=t[1];break}}
+      const d=+hm[1],mo=+hm[2];
+      if((type||DAYS.test(rest))&&mo>=1&&mo<=12&&d>=1&&d<=31){
+        let y=hm[3]?(hm[3].length===2?2000+(+hm[3]):+hm[3]):now.getFullYear();
+        if(!hm[3]&&new Date(y,mo-1,d)>new Date(now.getTime()+2*864e5))y--;
+        w={id:0,date:y+'-'+p2(mo)+'-'+p2(d),type:type,exs:[]};out.push(w);ex=null;side='';return;
+      }
+    }
+    if(!w)return;
+    if(/^\/\/\s*/.test(line)){if(ex)ex.c.push(raw.replace(/^[\s\u00a0]*\/\/\s*/,'').trim());return}
+    let ln=line;const sm=ln.toLowerCase().match(/^(правая|правый|правой|правую|прав|левая|левый|левой|левую|лев)(?=[\s:.\-–]|$)|^([пл])(?=\s*:)/);
+    if(sm){const wd=sm[1]||sm[2];side=wd.charAt(0)==='п'?'П':'Л';ln=ln.slice(sm[0].length).replace(/^[\s:.\-–]+/,'')}
+    if(!ln)return;
+    const ms=[...ln.matchAll(SET)];
+    if(/^\d/.test(ln)&&ms.length&&ms[0].index===0){
+      if(!ex){ex={name:'Без названия',sets:[],note:'',c:[]};w.exs.push(ex)}
+      ms.forEach((m,i)=>{
+        const end=m.index+m[0].length,nx=i+1<ms.length?ms[i+1].index:ln.length;
+        const cm=ln.slice(end,nx).replace(/^[\s,;:]+|[\s,;]+$/g,'');
+        const qm=cm.match(/\(\s*(?:запас\s*)?(\d+)/i);const qv=qm?qm[1]:'';ex.sets.push({w:m[1],r:m[2],n:m[3]||'',side:side,q:qv,eff:qv?(effFromQ(qv)||effOf(cm)):effOf(cm)});
+        if(cm&&!(qv&&/^\s*\([^)]*\)\s*$/.test(cm))&&!/^(легко|средне|тяжело)([\s\-–]+(легко|средне|тяжело))?$/i.test(cm))ex.c.push((side?side+': ':'')+cm);
+      });
+      return;
+    }
+    const isName=!sm&&!/\d/.test(ln)&&ln.length<=45&&!/[:(]/.test(ln)&&(bullet||ln.charAt(0)!==ln.charAt(0).toLowerCase());
+    if(isName){ex={name:cap(ln.replace(/[:.\s]+$/,'')),sets:[],note:'',c:[]};w.exs.push(ex);side='';return}
+    if(ex)ex.c.push((side?side+': ':'')+ln);
+  });
+  return out.map(w=>{
+    w.exs=w.exs.filter(e=>e.sets.length||e.c.length).map(e=>({name:e.name,sets:e.sets.length?e.sets:[newSet()],note:e.c.join('; ')}));
+    return w;
+  }).filter(w=>w.exs.length);
+}
+const PE=['','легко','легко-средне','средне','средне-тяжело','тяжело'];
+function newRow(p){return p?{l:/^\d+$/.test(p.l)?String(+p.l+1):'',w:p.w,r:p.r,n:p.n,e:p.e}:{l:'1',w:'',r:'',n:'',e:''}}
+const rd=x=>Math.round(x*2)/2,fk=x=>String(rd(x)).replace('.',',');
+function calcBody(){
+  const w=parseFloat(calc.w),r=parseInt(calc.r,10),rr=parseInt(calc.i,10)||0;
+  if(!(w>0)||!(r>0))return '<div class="hint">Введи вес и повторы, например 50 и 8.</div>';
+  const e=r+Math.max(0,rr);
+  if(e>30)return '<div class="hint">Слишком много повторов для оценки (до 30 вместе с запасом).</div>';
+  const ep=e===1?w:w*(1+e/30),br=w*36/(37-e),m=(ep+br)/2;
+  const at=n=>n===1?m:(m/(1+n/30)+m*(37-n)/36)/2;
+  let h='<div class="cr"><small>Оценка разового максимума (1ПМ)</small><b>≈ '+fk(m)+' кг</b></div>';
+  if(e>12)h+='<div class="hint">Больше 12 повторов: оценка получается неточной.</div>';
+  h+='<div class="ct">';
+  for(let n=1;n<=10;n++){const x=at(n);h+='<div class="cl'+(n===e?' me':'')+'"><span>'+n+' ПМ</span><b>'+fk(x)+' кг</b><i>'+Math.round(x*100/m)+'%</i></div>'}
+  return h+'</div><div class="hint">Среднее двух формул (Эпли и Бжицки), округлено до 0,5 кг. Это ориентир для расчёта, а не рекомендация жать максимум.</div>';
+}
+function calcCard(){
+  return '<div class="calc"><button class="ch" data-a="calc"><span>Калькулятор максимума</span><i>'+(calcOpen?'−':'+')+'</i></button>'+(calcOpen?'<div class="calcb"><div class="nums"><input data-ck="w" inputmode="decimal" placeholder="вес, кг" value="'+esc(calc.w)+'" autocomplete="off"><span>×</span><input data-ck="r" inputmode="numeric" placeholder="повт." value="'+esc(calc.r)+'" autocomplete="off"><span>+</span><input data-ck="i" inputmode="numeric" placeholder="запас" value="'+esc(calc.i)+'" autocomplete="off"></div><div class="hint">Запас: сколько повторов ты мог бы ещё сделать (необязательно).</div><div id="calcres">'+calcBody()+'</div></div>':'')+'</div>';
+}
+const CK='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+function planView(){
+  const i=db.plans.findIndex(p=>p.id===planOpen);
+  if(i<0){
+    let h=calcCard()+'<div class="hint">Выбери упражнение или создай новое. У каждого упражнения своя таблица плана.</div>';
+    db.plans.forEach(p=>{
+      const n=p.rows.length,d=p.rows.filter(x=>x.d).length,r=p.rows.filter(x=>x.w||x.r).slice(-1)[0];
+      h+='<button class="pl'+(n&&d===n?' dn':'')+'" data-a="popen" data-v="'+p.id+'"><b>'+esc(p.name||'Без названия')+'</b><span>'+(r?'Строк: '+n+' · выполнено: '+d+' · последняя: '+esc(r.w||'?')+'×'+esc(r.r||'?')+(r.n?'×'+esc(r.n):''):'Пустой план')+'</span><em class="pg"><u style="width:'+(n?Math.round(d*100/n):0)+'%"></u></em></button>';
+    });
+    if(!db.plans.length)h+='<div class="empty">Планов пока нет.</div>';
+    return h+'<button class="pri" data-a="newplan">+ Новое упражнение</button>';
+  }
+  const p=db.plans[i];
+  let h='<button class="back" data-a="pback">← Все упражнения</button><input class="nm pname" data-pk="name" data-e="'+i+'" placeholder="Название упражнения" value="'+esc(p.name)+'" autocomplete="off">';
+  h+='<div class="pr ph"><div class="prc hd"><span>№ / дата</span><span>Вес</span><span>Повт.</span><span></span><span>Подх.</span><span>Усилие</span><span></span></div><div class="ck sp"></div></div>';
+  p.rows.forEach((r,j)=>{
+    const a='data-e="'+i+'" data-s="'+j+'"',c=!r.e?'e':r.e==='легко'?'l':r.e==='легко-средне'?'ls':r.e==='средне-тяжело'?'st':r.e==='тяжело'?'h':'m';
+    h+='<div class="pr'+(popRow===i+'-'+j?' pop':'')+'"><div class="prc'+(r.d?' ok':'')+'"><input data-pk="l" '+a+' placeholder="№" value="'+esc(r.l)+'" autocomplete="off"><input data-pk="w" '+a+' inputmode="decimal" placeholder="кг" value="'+esc(r.w)+'"><input data-pk="r" '+a+' inputmode="numeric" placeholder="повт" value="'+esc(r.r)+'"><span class="xx">×</span><input data-pk="n" '+a+' inputmode="numeric" placeholder="подх" value="'+esc(r.n)+'"><button class="pe '+c+'" data-a="peff" '+a+'>'+(r.e?esc(r.e):'+')+'</button><button class="pd" data-a="delrow" '+a+' aria-label="Удалить строку">×</button></div><button class="ck'+(r.d?' on':'')+'" data-a="pdone" '+a+' aria-label="Выполнено">'+CK+'</button></div>';
+  });
+  popRow=null;return h+'<button class="add" data-a="addrow" data-e="'+i+'">+ Строка</button><button class="sec" data-a="delplan" data-e="'+i+'">Удалить это упражнение</button>';
+}
+const nz=t=>String(t).toLowerCase().replace(/ё/g,'е');
+const wdn=d=>new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'long'});
+const wds=d=>new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short'});
+function planFor(name){const n=nz(name).replace(/\s+/g,' ').trim();return n?db.plans.find(p=>nz(p.name).replace(/\s+/g,' ').trim()===n):null}
+function planHint(name,i){
+  const p=planFor(name);if(!p)return '';
+  const j=p.rows.findIndex(r=>!r.d&&(r.w||r.r));
+  if(j<0)return p.rows.some(r=>r.w||r.r)?'<div class="plh dn">✓ План по этому упражнению выполнен</div>':'';
+  const r=p.rows[j];
+  return '<div class="plh"><div><small>План · '+esc(r.l||String(j+1))+'</small><b>'+esc(r.w||'?')+' × '+esc(r.r||'?')+(r.n?' × '+esc(r.n):'')+'</b>'+(r.e?'<em>'+esc(r.e)+'</em>':'')+'</div><button class="plb" data-a="applyplan" data-e="'+i+'">Подставить</button></div>';
+}
+function hl(t,tk){
+  let h=esc(t);
+  tk.forEach(k=>{const re=new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/е/g,'[её]'),'gi');h=h.replace(re,m=>'<mark>'+m+'</mark>')});
+  return h;
+}
+function histSearch(){
+  const tk=nz(histQ).split(/\s+/).filter(Boolean);let n=0,h='';
+  db.workouts.slice().reverse().forEach(w=>{
+    const meta=nz(fmt(w.date)+' '+dmy(w.date)+' '+w.date+' '+wdn(w.date)+' '+wds(w.date)+' '+(w.type||''));
+    w.exs.forEach(e=>{
+      if(!e.name.trim())return;
+      const hay=nz(e.name)+' '+meta;
+      if(!tk.every(t=>hay.indexOf(t)>=0))return;
+      n++;
+      h+='<div class="w"><div class="row" style="justify-content:space-between"><b>'+hl(e.name,tk)+'</b><button class="x" data-a="gow" data-v="'+w.id+'" aria-label="Открыть тренировку">›</button></div><div class="hint" style="margin:2px 0 6px">'+hl(fmt(w.date)+' '+w.date.slice(0,4),tk)+' · '+hl(wdn(w.date),tk)+(w.type?' · '+esc(w.type):'')+'</div><pre>'+esc(e.sets.filter(x=>x.w||x.r).map(setTxt).join('\n'))+'</pre>'+(e.note?'<div class="hint">'+esc(e.note)+'</div>':'')+'</div>';
+    });
+  });
+  return '<div class="hint">Найдено: '+n+'</div>'+(n?h:'<div class="empty">Ничего не найдено.</div>');
+}
+function histBody(){return histQ.trim()?histSearch():db.workouts.length?'<button class="sec" style="margin:0 0 10px" data-a="copyall">Скопировать тренировки (для друга или бэкапа)</button>'+db.workouts.slice().reverse().map(w=>'<div class="w"><div class="row" style="justify-content:space-between"><b>'+fmt(w.date)+', '+wdn(w.date)+(w.type?' · '+esc(w.type):'')+'</b><button class="x" data-a="open" data-v="'+w.id+'" aria-label="Развернуть">'+(open===w.id?'−':'+')+'</button></div>'+
+      (open===w.id?wBlocks(w)+'<div class="opts"><button class="opt" data-a="editw" data-v="'+w.id+'">Править</button><button class="opt" data-a="repeat" data-v="'+w.id+'">Повторить</button><button class="opt" data-a="copyw" data-v="'+w.id+'">Копировать</button><button class="opt h" data-a="delw" data-v="'+w.id+'">Удалить</button></div>':'<div class="hint">'+esc(w.exs.filter(e=>e.name).map(e=>e.name).join(', '))+'</div>')+'</div>').join(''):'<div class="empty">Пока нет записей. Завершённые тренировки появятся здесь.</div>'}
+function wBlocks(w){
+  return w.exs.filter(e=>e.name.trim()).map(e=>{
+    const st=e.sets.filter(x=>x.w||x.r);
+    return '<div class="eb"><div class="en">'+esc(e.name)+'</div>'+(st.length?'<div class="esl">'+st.map(x=>'<div class="es eff-'+(EFC[x.eff]||'')+'">'+(x.side?'<u class="sd">'+esc(x.side)+'</u>':'')+'<b>'+esc(x.w||'?')+'×'+esc(x.r||'?')+(x.n&&x.n!=='1'?'×'+esc(x.n):'')+'</b>'+(x.q?'<em class="ef '+(EFC[x.eff]||'')+'">запас '+esc(x.q)+'</em>':(x.eff&&EFFN[x.eff]?'<em class="ef '+(EFC[x.eff]||'')+'">'+EFFN[x.eff]+'</em>':''))+'</div>').join('')+'</div>':'')+(e.note?'<div class="ent">'+esc(e.note)+'</div>':'')+'</div>';
+  }).join('');
+}
+function impView(){
+  let h='<div class="hint">Вставь текст из заметок или тренировки, которые скинул друг. Каждая тренировка должна начинаться со строки с датой, например «14.11 Push» или «16.11. Понедельник pull».</div><textarea id="impt" placeholder="Вставь заметки сюда">'+esc(impText)+'</textarea><button class="pri" data-a="parse">Разобрать</button>';
+  if(impMsg)h+='<div class="hint">'+esc(impMsg)+'</div>';
+  if(imp&&imp.length){
+    h+='<div class="hint">Нашёл тренировок: '+imp.length+'. Проверь, всё ли верно.</div>'+imp.map(w=>'<div class="w"><b>'+fmt(w.date)+(w.type?' · '+esc(w.type):'')+'</b>'+(dup(w)?' <span class="hint">(уже есть, будет пропущена)</span>':'')+wBlocks(w)+'</div>').join('')+'<button class="pri" data-a="doimp">Добавить в историю</button><div class="hint">Любую тренировку потом можно поправить кнопкой «Править» в истории.</div>';
+  }
+  return h;
+}
+function lastEx(name){
+  const n=name.trim().toLowerCase();if(!n)return null;
+  for(let i=db.workouts.length-1;i>=0;i--){const e=db.workouts[i].exs.find(x=>x.name.trim().toLowerCase()===n);if(e)return Object.assign({date:db.workouts[i].date},e)}
+  return null;
+}
+const setTxt=s=>(s.side?s.side+': ':'')+(s.w||'?')+'×'+(s.r||'?')+(s.n&&s.n!=='1'?'×'+s.n:'')+(s.q?' (запас '+s.q+')':(s.eff?' '+EFFN[s.eff].toLowerCase():''));
+const dmy=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
+function wTxt(w,sh){
+  return (sh?dmy(w.date)+(w.type?' '+w.type:''):fmt(w.date)+(w.type?' · '+w.type:''))+'\n'+w.exs.filter(e=>e.name.trim()).map(e=>e.name+'\n'+e.sets.filter(x=>!sh||x.w||x.r).map(setTxt).join('\n')+(e.note?'\n'+(sh?'// ':'')+e.note:'')).join('\n\n');
+}
+function addSug(name,k,v){
+  v=String(v||'').trim();if(!v)return;
+  for(const key of [name||'*','*']){
+    const o=(db.sug[key]=db.sug[key]||{});const a=(o[k]=(o[k]||[]).filter(x=>x!==v));a.unshift(v);o[k]=a.slice(0,10);
+  }
+}
+function commit(){
+  db.cur.exs.forEach(e=>{
+    const nm=e.name.trim();if(!nm)return;
+    db.names=[nm].concat(db.names.filter(x=>x!==nm)).slice(0,80);
+    e.sets.forEach(s=>{addSug(nm,'w',s.w);addSug(nm,'r',s.r);addSug(nm,'n',s.n)});
+    addSug(nm,'note',e.note);
+  });
+  save();
+}
+function render(){
+  const c=db.cur;
+  let h='<h1>Дневник тренировок</h1><div class="hint" id="sync">'+syncTxt+'</div><div class="tabs"><button class="tab '+(tab==='today'?'on':'')+'" data-a="tab" data-v="today">Тренировка</button><button class="tab '+(tab==='plans'?'on':'')+'" data-a="tab" data-v="plans">Планы</button><button class="tab '+(tab==='hist'?'on':'')+'" data-a="tab" data-v="hist">История ('+db.workouts.length+')</button><button class="tab '+(tab==='imp'?'on':'')+'" data-a="tab" data-v="imp">Импорт</button></div>';
+  if(tab==='today'){
+    h+='<input type="date" id="dt" class="dt" value="'+esc(c.date)+'"><div class="chips">'+db.types.map(t=>'<button class="chip '+(c.type===t?'on':'')+'" data-a="type" data-v="'+esc(t)+'">'+esc(t)+'</button>').join('')+'<button class="chip" data-a="newtype">+ Свой день</button></div>';
+    c.exs.forEach((e,i)=>{
+      const l=lastEx(e.name);
+      h+='<section class="ex"><div class="row"><input class="nm" data-k="name" data-e="'+i+'" placeholder="Упражнение" value="'+esc(e.name)+'" autocomplete="off"><button class="x" data-a="delex" data-e="'+i+'" aria-label="Удалить упражнение">×</button></div>';
+      h+=planHint(e.name,i);if(l)h+='<div class="hint">В прошлый раз ('+fmt(l.date)+'): '+esc(l.sets.map(setTxt).join('; '))+(l.note?'<br>'+esc(l.note):'')+'</div>';
+      e.sets.forEach((s,j)=>{
+        const at='data-e="'+i+'" data-s="'+j+'"',ec=EFC[s.eff]||'';
+        h+='<div class="set eff-'+ec+'"><div class="nums"><input data-k="w" '+at+' enterkeyhint="next" inputmode="decimal" placeholder="кг" value="'+esc(s.w)+'" autocomplete="off"><span>×</span><input data-k="r" '+at+' enterkeyhint="next" inputmode="numeric" placeholder="повт." value="'+esc(s.r)+'" autocomplete="off"><span>×</span><input data-k="n" '+at+' enterkeyhint="next" inputmode="numeric" placeholder="подх." value="'+esc(s.n)+'" autocomplete="off"><span>·</span><input data-k="q" '+at+' enterkeyhint="next" inputmode="numeric" placeholder="запас" value="'+esc(s.q||'')+'" autocomplete="off"></div>'+
+        '<div class="opts"><button class="opt '+(s.side?'s':'')+'" data-a="side" '+at+'>'+SIDE[s.side]+'</button><span class="effl ef '+ec+'">'+(EFFN[s.eff]||'по запасу')+'</span><button class="x" data-a="delset" '+at+' aria-label="Удалить подход">×</button></div></div>';
+      });
+      h+='<button class="add" data-a="addset" data-e="'+i+'">+ Подход</button><div class="nrow"><input class="note" data-k="note" data-e="'+i+'" placeholder="Заметка: техника, ощущения, план" value="'+esc(e.note)+'" autocomplete="off"><button class="mic" data-a="voice" data-e="'+i+'" aria-label="Голосовая заметка">🎙</button></div></section>';
+    });
+    h+='<button class="add" data-a="addex">+ Упражнение</button><button class="pri" data-a="finish">Завершить тренировку</button><button class="sec" data-a="copycur">Скопировать текстом</button>';
+  }else if(tab==='imp'){h+=impView()}else if(tab==='plans'){h+=planView()}else{
+    h+='<input id="hs" type="search" class="hs" placeholder="Поиск: упражнение, дата, день недели" value="'+esc(histQ)+'" autocomplete="off"><div id="hres">'+histBody()+'</div>';
+  }
+  const key=tab+'|'+(planOpen||''),ord=({today:0,plans:2,hist:4,imp:6}[tab]||0)+(tab==='plans'&&planOpen?1:0),chg=key!==lastKey,dx=ord>=lastOrd?18:-18;lastKey=key;lastOrd=ord;
+  app.innerHTML='<div class="view'+(chg?' anim':'')+'" style="--dx:'+dx+'px">'+h+'<div class="hint" style="text-align:center;margin-top:20px">Версия '+VER+'</div></div>';
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>30?3400:1600)}
+function copy(t){
+  const done=()=>toast('Скопировано');
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>fb());else fb();
+  function fb(){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Не удалось скопировать')}a.remove()}
+}
+function sugFor(t){
+  if(t.dataset.k==='q')return ['0','1','2','3','4+'];
+  if(t.dataset.pk){const pk=t.dataset.pk,pl=db.plans[+t.dataset.e];if(pk==='name')return db.names;if(pk==='l')return [];const o=db.sug[(pl.name||'').trim()]||db.sug['*']||{};return o[pk]||[]}
+  const k=t.dataset.k,e=db.cur.exs[+t.dataset.e];
+  if(k==='name')return db.names;
+  const o=db.sug[e.name.trim()]||db.sug['*']||{};
+  return o[k]||[];
+}
+function showBar(t){
+  const a=sugFor(t).filter(x=>x!==t.value);
+  if(!a.length){bar.className='';return}
+  bar.className='on';bar.innerHTML='<i>Подсказки:</i>'+a.map(x=>'<button class="chip" data-p="'+esc(x)+'">'+esc(x)+'</button>').join('');
+  bar._t=t;
+}
+bar.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-p]');if(!b)return;e.preventDefault();
+  const t=bar._t;t.value=b.dataset.p.replace('+','');
+  t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));
+  const again=document.querySelector('[data-k="'+t.dataset.k+'"][data-e="'+t.dataset.e+'"]'+(t.dataset.s!=null?'[data-s="'+t.dataset.s+'"]':''));
+  if(again){again.focus();showBar(again)}
+});
+app.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.k;if(t.id==='impt'){impText=t.value;return}if(t.dataset.ck){calc[t.dataset.ck]=t.value.replace(',','.');const q=document.getElementById('calcres');if(q)q.innerHTML=calcBody();return}if(t.id==='hs'){histQ=t.value;const r=document.getElementById('hres');if(r)r.innerHTML=histBody();return}if(t.id==='dt'){db.cur.date=t.value||today();save();return}if(t.dataset.pk){const pl=db.plans[+t.dataset.e];if(t.dataset.pk==='name')pl.name=t.value;else pl.rows[+t.dataset.s][t.dataset.pk]=t.value;save();showBar(t);return}if(!k)return;
+  const ex=db.cur.exs[+t.dataset.e];
+  if(k==='name')ex.name=t.value;else if(k==='note')ex.note=t.value;else{const st=ex.sets[+t.dataset.s];st[k]=t.value;if(k==='q'){st.eff=effFromQ(t.value);const row=t.closest('.set');if(row)paintSet(row,st)}}
+  save();showBar(t);
+});
+function effFromQ(q){const m=String(q==null?'':q).match(/\d+/);if(!m)return '';const n=+m[0];return n<=1?'т':n<=3?'ст':n<=5?'с':'л'}
+function paintSet(row,st){row.className='set eff-'+(EFC[st.eff]||'');const p=row.querySelector('.effl');if(p){p.textContent=EFFN[st.eff]||'по запасу';p.className='effl ef '+(EFC[st.eff]||'')}}
+function focusSet(i,j,k){const el=app.querySelector('[data-k="'+k+'"][data-e="'+i+'"][data-s="'+j+'"]');if(el){el.focus();showBar(el)}}
+function startVoice(i){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R){toast('Голосовой ввод на этом телефоне недоступен');return}
+  const rec=new R();rec.lang='ru-RU';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=ev=>{const t=ev.results[0][0].transcript.trim();const ex=db.cur.exs[i];if(!ex||!t)return;ex.note=(ex.note?ex.note+'; ':'')+t;save();render()};
+  rec.onerror=()=>toast('Не удалось распознать речь');
+  try{rec.start();toast('Говори…')}catch(err){toast('Не удалось запустить микрофон')}
+}
+const TH=document.getElementById('th');
+function applyTheme(){const st=localStorage.getItem('gymlog_theme')||'';const dark=st?st==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';TH.textContent=dark?'☀':'☾'}
+TH.addEventListener('click',()=>{const dark=document.documentElement.dataset.theme==='dark';try{localStorage.setItem('gymlog_theme',dark?'light':'dark')}catch(err){}applyTheme()});
+applyTheme();
+app.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  const t=e.target,k=t.dataset&&t.dataset.k;
+  if(['w','r','n','q'].indexOf(k)<0)return;
+  e.preventDefault();
+  const i=+t.dataset.e,j=+t.dataset.s;
+  if(k==='q'){
+    const ex=db.cur.exs[i],ns=Object.assign({},ex.sets[j]);
+    ns.eff=effFromQ(ns.q)||ns.eff||'';
+    ex.sets.splice(j+1,0,ns);save();render();focusSet(i,j+1,'w');return;
+  }
+  focusSet(i,j,{w:'r',r:'n',n:'q'}[k]);
+});
+app.addEventListener('focusin',e=>{if(e.target.dataset.k||e.target.dataset.pk)showBar(e.target)});
+app.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!(document.activeElement.dataset.k||document.activeElement.dataset.pk))bar.className=''},150));
+app.addEventListener('change',e=>{
+  const t=e.target;if(t.dataset.pk){const pl=db.plans[+t.dataset.e],pk=t.dataset.pk;if(pk==='name'){const nm=t.value.trim();if(nm)db.names=[nm].concat(db.names.filter(x=>x!==nm)).slice(0,80)}else if(pk!=='l')addSug((pl.name||'').trim(),pk,t.value);save();return}if(!t.dataset.k)return;
+  commit();
+  if(t.dataset.k==='name'){
+    const ex=db.cur.exs[+t.dataset.e],l=lastEx(ex.name);
+    const blank=ex.sets.length===1&&!ex.sets[0].w&&!ex.sets[0].r&&!ex.sets[0].n;
+    if(l&&blank){ex.sets=l.sets.map(s=>Object.assign({},s));save()}if(l||planFor(ex.name))render();
+  }
+});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,c=db.cur,i=+b.dataset.e,j=+b.dataset.s,v=b.dataset.v;
+  if(a==='tab'){tab=v;if(v==='plans')planOpen=null}
+  else if(a==='type'){c.type=v}
+  else if(a==='newtype'){const n=prompt('Название дня (например, Legs)');if(n&&n.trim()){db.types.push(n.trim());c.type=n.trim()}}
+  else if(a==='addex'){c.exs.push(newEx())}
+  else if(a==='delex'){c.exs.splice(i,1);if(!c.exs.length)c.exs.push(newEx())}
+  else if(a==='addset'){const s=c.exs[i].sets;s.push(s.length?Object.assign({},s[s.length-1]):newSet())}
+  else if(a==='delset'){const s=c.exs[i].sets;s.splice(j,1);if(!s.length)s.push(newSet())}
+  else if(a==='side'){const s=c.exs[i].sets[j];s.side=SIDES[(SIDES.indexOf(s.side)+1)%3]}
+  else if(a==='eff'){const s=c.exs[i].sets[j];s.eff=EFF[(EFF.indexOf(s.eff)+1)%EFF.length]}
+  else if(a==='finish'){
+    commit();c.exs=c.exs.filter(x=>x.name.trim());
+    if(!c.exs.length){toast('Добавь хотя бы одно упражнение');return}
+    const mk=[];
+    if(!c.pm){c.exs.forEach(e=>{const p=planFor(e.name);if(!p||!e.sets.some(x=>x.w||x.r))return;const r=p.rows.find(x=>!x.d&&(x.w||x.r));if(r){r.d=true;mk.push(p.name)}});c.pm=1}
+    db.workouts.push(c);sortW();pushW(c);db.cur=newCur();tab='hist';open=c.id;toast('Тренировка сохранена'+(mk.length?'. В плане отмечено: '+mk.join(', '):''));
+  }
+  else if(a==='copycur'){copy(wTxt(c,1));return}
+  else if(a==='open'){open=open===+v?null:+v}
+  else if(a==='copyw'){copy(wTxt(db.workouts.find(w=>w.id===+v),1));return}
+  else if(a==='repeat'){const w=db.workouts.find(x=>x.id===+v);db.cur={id:Date.now(),date:today(),type:w.type,exs:w.exs.map(x=>({name:x.name,note:'',sets:x.sets.map(s=>Object.assign({},s))}))};tab='today';window.scrollTo(0,0)}
+  else if(a==='calc'){calcOpen=!calcOpen}
+  else if(a==='newplan'){const q={id:Date.now(),name:'',rows:[newRow(null)]};db.plans.push(q);planOpen=q.id}
+  else if(a==='popen'){planOpen=+v}
+  else if(a==='pback'){planOpen=null}
+  else if(a==='delplan'){if(!confirm('Удалить это упражнение из планов?'))return;db.plans.splice(i,1);planOpen=null}
+  else if(a==='addrow'){const rs=db.plans[i].rows;rs.push(newRow(rs[rs.length-1]))}
+  else if(a==='delrow'){const rs=db.plans[i].rows;rs.splice(j,1);if(!rs.length)rs.push(newRow(null))}
+  else if(a==='applyplan'){const e=c.exs[i],p=planFor(e.name),r=p&&p.rows.find(x=>!x.d&&(x.w||x.r));if(!r)return;if(e.sets.some(x=>x.w||x.r)&&!confirm('Заменить подходы значениями из плана?'))return;e.sets=[{w:r.w,r:r.r,n:r.n,side:'',eff:''}]}
+  else if(a==='gow'){histQ='';open=+v;tab='hist';window.scrollTo(0,0)}
+  else if(a==='voice'){startVoice(i)}
+  else if(a==='pdone'){const r=db.plans[i].rows[j];r.d=!r.d;popRow=r.d?i+'-'+j:null;if(r.d&&navigator.vibrate)navigator.vibrate(15)}
+  else if(a==='peff'){const r=db.plans[i].rows[j];r.e=PE[(PE.indexOf(r.e)+1)%PE.length]}
+  else if(a==='parse'){const ta=document.getElementById('impt');if(ta)impText=ta.value;imp=parseNotes(impText);impMsg=imp.length?'':'Не нашёл ни одной тренировки. Каждая должна начинаться со строки вроде «14.11 Push».'}
+  else if(a==='doimp'){let n=0,sk=0;imp.forEach((x,i)=>{if(dup(x)){sk++;return}x.id=Date.now()+i;if(x.type&&db.types.indexOf(x.type)<0)db.types.push(x.type);db.workouts.push(x);pushW(x);learn(x);n++});sortW();imp=null;impText='';impMsg='';tab='hist';toast('Добавлено: '+n+(sk?', пропущено: '+sk:''))}
+  else if(a==='editw'){const x=db.workouts.find(q=>q.id===+v);if(db.cur.exs.some(q=>q.name.trim())&&!confirm('Текущий черновик будет заменён. Продолжить?'))return;db.workouts=db.workouts.filter(q=>q.id!==+v);delW(+v);db.cur=JSON.parse(JSON.stringify(x));tab='today';window.scrollTo(0,0)}
+  else if(a==='copyall'){const r=prompt('Сколько последних тренировок скопировать? Пусто — все','');if(r===null)return;const n=parseInt(r,10),l=n>0?db.workouts.slice(-n):db.workouts;copy(l.map(x=>wTxt(x,1)).join('\n\n'));return}
+  else if(a==='delw'){if(confirm('Удалить эту тренировку?')){db.workouts=db.workouts.filter(w=>w.id!==+v);delW(+v)}}
+  save();render();if(a==='newplan'){const q=app.querySelector('.pname');if(q)q.focus()}
+});
+sortW();render();initCloud();
+</script>
+</body>
+</html>
