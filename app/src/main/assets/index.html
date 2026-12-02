@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
-<title>Дневник тренировок</title>
+<title>Дневник тренировок · experiment</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{--bg:#f0f3f8;--bg2:#e7ecf4;--card:#fff;--ink:#0e1a2b;--mut:#6a778a;--line:#d9e0ea;--acc:#2f5bff;--acs:#e9eeff;--accink:#fff;--ok:#16a36a;--oks:#e3f6ec;--oks2:#d2efe1;--okd:#0d7a4d;--lo:#1f8fd1;--mid:#d98200;--bad:#d9453f;--ls:#14a39a;--st:#e2672b;--sh:0 1px 2px rgba(14,26,43,.06),0 8px 20px rgba(14,26,43,.06);--fd:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -178,15 +179,65 @@ button{min-height:40px}
 .th{top:calc(10px + env(safe-area-inset-top,0px))}
 @media (max-width:430px){main{padding:12px 12px 150px}.nums input{font-size:23px}}
 @media (min-width:431px){main{max-width:600px}}
+
+/* experiment: flat, monochrome, no shadows, no gradients, system font */
+:root{--fd:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bg:#e9e4d8;--bg2:#e0dacd;--card:#f5f2ea;--ink:#1d1d1d;--mut:#6b655a;--line:#cfc8b8;--lo:#6b655a;--mid:#6b655a;--bad:#6b655a;--ls:#1d1d1d;--st:#1d1d1d;--ok:#1d1d1d;--okd:#1d1d1d;--oks:#e4e0d4;--oks2:#e4e0d4;--sh:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--bg2:#1e1e1e;--card:#202020;--ink:#ececec;--mut:#9a9a9a;--line:#333;--lo:#9a9a9a;--mid:#9a9a9a;--bad:#9a9a9a;--ls:#ececec;--st:#ececec;--ok:#ececec;--okd:#ececec;--oks:#2a2a2a;--oks2:#2a2a2a;--sh:none}}
+:root[data-theme="dark"]{--bg:#161616;--bg2:#1e1e1e;--card:#202020;--ink:#ececec;--mut:#9a9a9a;--line:#333;--lo:#9a9a9a;--mid:#9a9a9a;--bad:#9a9a9a;--ls:#ececec;--st:#ececec;--ok:#ececec;--okd:#ececec;--oks:#2a2a2a;--oks2:#2a2a2a;--sh:none}
+body{font-family:var(--fd)!important;background:var(--bg)}
+*{box-shadow:none!important;text-shadow:none!important}
+.ex,.w,.sec2,.pl,.calc,.eb,.plh,.hs,.set,.es,.tabs,.tab,.sec,.pri,.pri2,.add,.opt,.sg,.seg,.toast,.ent,.prc,.dt,.nrow,textarea,input,button{border-radius:4px!important}
+.ex,.w,.pl,.eb,.calc{border-left-width:1px!important;border-left-color:var(--line)!important}
+.prc.ok{background:var(--oks)!important;border-color:var(--line)!important}
+.prc.ok>*{border-right-color:var(--line)!important}
+.set[class*="eff-"],.es[class*="eff-"]{background:transparent!important}
+.ef,.effl,.pe{color:var(--ink)!important;border-color:var(--line)!important}
+.opt.l,.opt.ls,.opt.m,.opt.st,.opt.h{color:var(--mut)!important;border-color:var(--line)!important}
+.pri,.tab.on,.chip.on,.sg.on,.pri2{background:var(--ink);color:var(--card)}
+.sw.on{background:var(--ink)}
+.dt,input,textarea{background:var(--card)}
+.sk{height:74px;margin:10px 0;border-radius:4px;background:var(--bg2);animation:skp 1s ease-in-out infinite alternate}
+.sk.s2{height:110px}
+@keyframes skp{from{opacity:.55}to{opacity:1}}
+.th{width:auto;padding:0 12px;border-radius:4px;font-size:14px}
+h1{letter-spacing:0;text-transform:none}
+h1::after{background:var(--ink)}
+.sec2 h3{letter-spacing:0;text-transform:none}
+.dot{border:1px solid var(--line)}
+
+/* palette: one brand colour + effort scale + done green; everything else neutral */
+:root{--brand:#1f3a5f;--c-l:#3d7aa6;--c-ls:#4f8f7a;--c-m:#b07a1e;--c-st:#c0622a;--c-h:#b2423a;--c-ok:#2e7d4f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand:#9dbbe6;--c-l:#7fb3d9;--c-ls:#7cc4b0;--c-m:#e0a84a;--c-st:#e8925a;--c-h:#e47a72;--c-ok:#6fc48f}}
+:root[data-theme="dark"]{--brand:#9dbbe6;--c-l:#7fb3d9;--c-ls:#7cc4b0;--c-m:#e0a84a;--c-st:#e8925a;--c-h:#e47a72;--c-ok:#6fc48f}
+.pri,.tab.on,.chip.on,.sg.on,.pri2,.sw.on{background:var(--brand);color:var(--card)}
+h1::after{background:var(--brand)}
+.add{border:1.5px dashed var(--brand);color:var(--brand)}
+.ef.l,.effl.l,.pe.l,.opt.l{color:var(--c-l)!important;border-color:var(--c-l)!important}
+.ef.ls,.effl.ls,.pe.ls,.opt.ls{color:var(--c-ls)!important;border-color:var(--c-ls)!important}
+.ef.m,.effl.m,.pe.m,.opt.m{color:var(--c-m)!important;border-color:var(--c-m)!important}
+.ef.st,.effl.st,.pe.st,.opt.st{color:var(--c-st)!important;border-color:var(--c-st)!important}
+.ef.h,.effl.h,.pe.h,.opt.h{color:var(--c-h)!important;border-color:var(--c-h)!important}
+.set.eff-l,.es.eff-l{border-left:4px solid var(--c-l)!important;padding-left:8px}
+.set.eff-ls,.es.eff-ls{border-left:4px solid var(--c-ls)!important;padding-left:8px}
+.set.eff-m,.es.eff-m{border-left:4px solid var(--c-m)!important;padding-left:8px}
+.set.eff-st,.es.eff-st{border-left:4px solid var(--c-st)!important;padding-left:8px}
+.set.eff-h,.es.eff-h{border-left:4px solid var(--c-h)!important;padding-left:8px}
+.prc.ok{background:color-mix(in srgb,var(--c-ok) 12%,transparent)!important;border-color:var(--c-ok)!important}
+.ck.on{background:var(--c-ok)!important;border-color:var(--c-ok)!important;color:#fff!important}
+.pl.dn{border-left-color:var(--c-ok)!important}
+.plh.dn{color:var(--c-ok);border-color:var(--c-ok);background:color-mix(in srgb,var(--c-ok) 12%,transparent)}
+.pg u{background:var(--c-ok)}
+.x:hover,.pd:hover{color:var(--c-h)}
+.dt:focus,input:focus,textarea:focus{border-color:var(--brand)!important}
 </style>
 </head>
 <body>
-<button id="th" class="th" aria-label="Настройки">⚙</button>
+<button id="th" class="th" aria-label="Настройки">Настройки</button>
 <main id="app"></main>
 <div id="bar" aria-label="Подсказки"></div>
 <script>
 const K='gymlog1';
-const VER='1.10';
+const VER='1.10 experiment';
 let db={workouts:[],cur:null,sug:{},names:[],types:['Push','Pull']};
 try{const s=localStorage.getItem(K);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){}
 let cloud=null,pt=null,syncTxt='Данные только на этом устройстве';
@@ -330,7 +381,7 @@ function planView(){
     return h+'<button class="pri" data-a="newplan">+ Новое упражнение</button>';
   }
   const p=db.plans[i];
-  let h='<button class="back" data-a="pback">← Все упражнения</button><input class="nm pname" data-pk="name" data-e="'+i+'" placeholder="Название упражнения" value="'+esc(p.name)+'" autocomplete="off">';
+  let h='<button class="back" data-a="pback">Все упражнения</button><input class="nm pname" data-pk="name" data-e="'+i+'" placeholder="Название упражнения" value="'+esc(p.name)+'" autocomplete="off">';
   h+='<div class="pr ph"><div class="prc hd"><span>№ / дата</span><span>Вес</span><span>Повт.</span><span></span><span>Подх.</span><span>Усилие</span><span></span></div><div class="ck sp"></div></div>';
   p.rows.forEach((r,j)=>{
     const a='data-e="'+i+'" data-s="'+j+'"',c=!r.e?'e':r.e==='легко'?'l':r.e==='легко-средне'?'ls':r.e==='средне-тяжело'?'st':r.e==='тяжело'?'h':'m';
@@ -345,7 +396,7 @@ function planFor(name){const n=nz(name).replace(/\s+/g,' ').trim();return n?db.p
 function planHint(name,i){
   const p=planFor(name);if(!p)return '';
   const j=p.rows.findIndex(r=>!r.d&&(r.w||r.r));
-  if(j<0)return p.rows.some(r=>r.w||r.r)?'<div class="plh dn">✓ План по этому упражнению выполнен</div>':'';
+  if(j<0)return p.rows.some(r=>r.w||r.r)?'<div class="plh dn">План по этому упражнению выполнен</div>':'';
   const r=p.rows[j];
   return '<div class="plh"><div><small>План · '+esc(r.l||String(j+1))+'</small><b>'+esc(r.w||'?')+' × '+esc(r.r||'?')+(r.n?' × '+esc(r.n):'')+'</b>'+(r.e?'<em>'+esc(r.e)+'</em>':'')+'</div><button class="plb" data-a="applyplan" data-e="'+i+'">Подставить</button></div>';
 }
@@ -363,13 +414,13 @@ function histSearch(){
       const hay=nz(e.name)+' '+meta;
       if(!tk.every(t=>hay.indexOf(t)>=0))return;
       n++;
-      h+='<div class="w"><div class="row" style="justify-content:space-between"><b>'+hl(e.name,tk)+'</b><button class="x" data-a="gow" data-v="'+w.id+'" aria-label="Открыть тренировку">›</button></div><div class="hint" style="margin:2px 0 6px">'+hl(fmt(w.date)+' '+w.date.slice(0,4),tk)+' · '+hl(wdn(w.date),tk)+(w.type?' · '+esc(w.type):'')+'</div><pre>'+esc(e.sets.filter(x=>x.w||x.r).map(setTxt).join('\n'))+'</pre>'+(e.note?'<div class="hint">'+esc(e.note)+'</div>':'')+'</div>';
+      h+='<div class="w"><div class="row" style="justify-content:space-between"><b>'+hl(e.name,tk)+'</b><button class="x" data-a="gow" data-v="'+w.id+'" aria-label="Открыть тренировку">Открыть</button></div><div class="hint" style="margin:2px 0 6px">'+hl(fmt(w.date)+' '+w.date.slice(0,4),tk)+' · '+hl(wdn(w.date),tk)+(w.type?' · '+esc(w.type):'')+'</div><pre>'+esc(e.sets.filter(x=>x.w||x.r).map(setTxt).join('\n'))+'</pre>'+(e.note?'<div class="hint">'+esc(e.note)+'</div>':'')+'</div>';
     });
   });
   return '<div class="hint">Найдено: '+n+'</div>'+(n?h:'<div class="empty">Ничего не найдено.</div>');
 }
 function histBody(){return histQ.trim()?histSearch():db.workouts.length?'<button class="sec" style="margin:0 0 10px" data-a="copyall">Скопировать тренировки (для друга или бэкапа)</button>'+db.workouts.slice().reverse().map(w=>'<div class="w"><div class="row" style="justify-content:space-between"><b>'+fmt(w.date)+', '+wdn(w.date)+(w.type?' · '+esc(w.type):'')+'</b><button class="x" data-a="open" data-v="'+w.id+'" aria-label="Развернуть">'+(open===w.id?'−':'+')+'</button></div>'+
-      (open===w.id?wBlocks(w)+'<div class="opts"><button class="opt" data-a="editw" data-v="'+w.id+'">Править</button><button class="opt" data-a="repeat" data-v="'+w.id+'">Повторить</button><button class="opt" data-a="copyw" data-v="'+w.id+'">Копировать</button><button class="opt h" data-a="delw" data-v="'+w.id+'">Удалить</button></div>':'<div class="hint">'+esc(w.exs.filter(e=>e.name).map(e=>e.name).join(', '))+'</div>')+'</div>').join(''):'<div class="empty">Пока нет записей. Завершённые тренировки появятся здесь.</div>'}
+      (open===w.id?wBlocks(w)+'<div class="opts"><button class="opt" data-a="editw" data-v="'+w.id+'">Править</button><button class="opt" data-a="repeat" data-v="'+w.id+'">Повторить</button><button class="opt" data-a="copyw" data-v="'+w.id+'">Копировать</button><button class="opt h" data-a="delw" data-v="'+w.id+'">Удалить</button></div>':'<div class="hint">'+esc(w.exs.filter(e=>e.name).map(e=>e.name).join(', '))+'</div>')+'</div>').join(''):'<div class="empty">Пока нет записей. Пример записи: жим лёжа 50×8, запас 2, нагрузка тяжело. Так будет выглядеть твоя первая тренировка.</div>'}
 function wBlocks(w){
   return w.exs.filter(e=>e.name.trim()).map(e=>{
     const st=e.sets.filter(x=>x.w||x.r);
@@ -469,9 +520,9 @@ app.addEventListener('input',e=>{
 function effFromQ(q){const m=String(q==null?'':q).match(/\d+/);if(!m)return '';const n=+m[0],L=cfg.lim;return n<=L.t?'т':n<=L.st?'ст':n<=L.s?'с':'л'}
 function paintSet(row,st){row.className='set eff-'+(EFC[st.eff]||'');const p=row.querySelector('.effl');if(p){p.textContent=EFFN[st.eff]||'нагрузка';p.className='effl ef '+(EFC[st.eff]||'')}}
 function focusSet(i,j,k){const el=app.querySelector('[data-k="'+k+'"][data-e="'+i+'"][data-s="'+j+'"]');if(el){el.focus();showBar(el)}}
-const ACC={blue:{n:'Синий',l:'#2f5bff',d:'#7b95ff',sl:'#e9eeff',sd:'#1c2745'},indigo:{n:'Индиго',l:'#4b4fd6',d:'#9ea2ff',sl:'#eceeff',sd:'#23254a'},plum:{n:'Сливовый',l:'#8a3ffc',d:'#b48cff',sl:'#f1e9ff',sd:'#2a1a40'},orange:{n:'Оранжевый',l:'#e8711f',d:'#ff9a52',sl:'#fdeee3',sd:'#3a2416'}};
+const ACC={ink:{n:'Чёрный',l:'#1d1d1d',d:'#ececec',sl:'#e8e8e8',sd:'#2c2c2c'}};
 const CFGK='gymlog_cfg';
-const CFG0={theme:'auto',accent:'blue',size:'norm',compact:false,sound:true,vibro:true,lim:{t:2,st:3,s:4}};
+const CFG0={theme:'auto',accent:'ink',size:'norm',compact:false,sound:true,vibro:true,lim:{t:2,st:3,s:4}};
 let cfg=CFG0;
 try{const x=JSON.parse(localStorage.getItem(CFGK)||'null');if(x)cfg=Object.assign({},CFG0,x,{lim:Object.assign({},CFG0.lim,x.lim||{})})}catch(err){}
 function saveCfg(){try{localStorage.setItem(CFGK,JSON.stringify(cfg))}catch(err){}}
@@ -501,7 +552,7 @@ function settingsView(){
   const tog=(k,label)=>'<button class="swrow" data-a="cfg" data-cfg="'+k+'"><span>'+label+'</span><i class="sw'+(cfg[k]?' on':'')+'"></i></button>';
   const dots=Object.keys(ACC).map(k=>'<button class="dot'+(cfg.accent===k?' on':'')+'" data-a="cfg" data-cfg="accent" data-v="'+k+'" style="background:'+ACC[k].l+'" aria-label="'+ACC[k].n+'"></button>').join('');
   const lim=(k,label)=>'<div class="srow"><span>'+label+'</span><input class="cn" type="number" inputmode="numeric" min="0" max="20" data-cfgn="'+k+'" value="'+cfg.lim[k]+'"></div>';
-  return '<div class="top2"><button class="back" data-a="sback">← Назад</button></div><h1>Настройки</h1>'+
+  return '<div class="top2"><button class="back" data-a="sback">Назад</button></div><h1>Настройки</h1>'+
   '<div class="sec2"><h3>Оформление</h3>'+
     '<div class="srow"><span>Тема</span>'+seg('theme',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']])+'</div>'+
     '<div class="srow"><span>Акцент</span><div class="dots">'+dots+'</div></div>'+
@@ -519,7 +570,7 @@ function settingsView(){
     '<textarea id="jin" placeholder="Вставь сюда JSON">'+esc(jsonIn)+'</textarea>'+
     '<div class="row2"><button class="pri2" data-a="jrestore">Добавить к моим</button><button class="sec" data-a="jreplace">Заменить всё</button></div>'+
   '</div>'+
-  '<div class="sec2"><h3>О приложении</h3><div class="hint">Версия '+VER+'</div></div>';
+  '<div class="sec2"><h3>О приложении</h3><div class="hint">Версия '+VER+'</div><div class="hint">Политика данных: записи хранятся на этом телефоне и, если включена синхронизация, в твоём аккаунте. Третьим лицам они не передаются.</div><div class="hint">Условия: приложение бесплатное, предоставляется как есть, без гарантий.</div></div>';
 }
 const TH=document.getElementById('th');
 TH.addEventListener('click',()=>{tab='set';window.scrollTo(0,0);render()});
@@ -531,6 +582,7 @@ app.addEventListener('change',e=>{
   render();
 });
 applyCfg();
+function showSkeleton(){app.innerHTML='<div class="sk"></div><div class="sk s2"></div><div class="sk"></div>';setTimeout(()=>render(),450)}
 app.addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;
   const t=e.target,k=t.dataset&&t.dataset.k;
@@ -600,11 +652,11 @@ app.addEventListener('click',e=>{
   else if(a==='parse'){const ta=document.getElementById('impt');if(ta)impText=ta.value;imp=parseNotes(impText);impMsg=imp.length?'':'Не нашёл ни одной тренировки. Каждая должна начинаться со строки вроде «14.11 Push».'}
   else if(a==='doimp'){let n=0,sk=0;imp.forEach((x,i)=>{if(dup(x)){sk++;return}x.id=Date.now()+i;if(x.type&&db.types.indexOf(x.type)<0)db.types.push(x.type);db.workouts.push(x);pushW(x);learn(x);n++});sortW();imp=null;impText='';impMsg='';tab='hist';toast('Добавлено: '+n+(sk?', пропущено: '+sk:''))}
   else if(a==='editw'){const x=db.workouts.find(q=>q.id===+v);if(db.cur.exs.some(q=>q.name.trim())&&!confirm('Текущий черновик будет заменён. Продолжить?'))return;db.workouts=db.workouts.filter(q=>q.id!==+v);delW(+v);db.cur=JSON.parse(JSON.stringify(x));tab='today';window.scrollTo(0,0)}
-  else if(a==='copyall'){const r=prompt('Сколько последних тренировок скопировать? Пусто — все','');if(r===null)return;const n=parseInt(r,10),l=n>0?db.workouts.slice(-n):db.workouts;copy(l.map(x=>wTxt(x,1)).join('\n\n'));return}
+  else if(a==='copyall'){const r=prompt('Сколько последних тренировок скопировать? Пусто - все','');if(r===null)return;const n=parseInt(r,10),l=n>0?db.workouts.slice(-n):db.workouts;copy(l.map(x=>wTxt(x,1)).join('\n\n'));return}
   else if(a==='delw'){if(confirm('Удалить эту тренировку?')){db.workouts=db.workouts.filter(w=>w.id!==+v);delW(+v)}}
   save();render();if(a==='newplan'){const q=app.querySelector('.pname');if(q)q.focus()}
 });
-sortW();render();initCloud();
+sortW();showSkeleton();initCloud();
 </script>
 </body>
 </html>
