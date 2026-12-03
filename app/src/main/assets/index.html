@@ -551,7 +551,8 @@ try{const x=JSON.parse(localStorage.getItem(CFGK)||'null');if(x)cfg=Object.assig
 function saveCfg(){try{localStorage.setItem(CFGK,JSON.stringify(cfg))}catch(err){}}
 function isDark(){return cfg.theme==='dark'||(cfg.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 function applyCfg(){
-  const de=document.documentElement,A=ACC[cfg.accent]||ACC.blue,dk=isDark();
+  if(!ACC[cfg.accent]){cfg.accent='ink';saveCfg()}
+  const de=document.documentElement,A=ACC[cfg.accent],dk=isDark();
   if(cfg.theme==='auto')de.removeAttribute('data-theme');else de.setAttribute('data-theme',cfg.theme);
   de.style.setProperty('--acc',dk?A.d:A.l);de.style.setProperty('--acs',dk?A.sd:A.sl);
   document.body.style.zoom=({norm:1,big:1.12,xbig:1.25})[cfg.size]||1;
