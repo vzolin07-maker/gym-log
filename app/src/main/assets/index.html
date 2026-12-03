@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14202b">
 <title>Дневник тренировок · experiment</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{--bg:#f0f3f8;--bg2:#e7ecf4;--card:#fff;--ink:#0e1a2b;--mut:#6a778a;--line:#d9e0ea;--acc:#2f5bff;--acs:#e9eeff;--accink:#fff;--ok:#16a36a;--oks:#e3f6ec;--oks2:#d2efe1;--okd:#0d7a4d;--lo:#1f8fd1;--mid:#d98200;--bad:#d9453f;--ls:#14a39a;--st:#e2672b;--sh:0 1px 2px rgba(14,26,43,.06),0 8px 20px rgba(14,26,43,.06);--fd:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -229,6 +228,30 @@ h1::after{background:var(--brand)}
 .pg u{background:var(--c-ok)}
 .x:hover,.pd:hover{color:var(--c-h)}
 .dt:focus,input:focus,textarea:focus{border-color:var(--brand)!important}
+
+/* palette v1: one accent, four effort hues, green = done, red = delete only */
+:root{--c-l:#3d7aa6;--c-ls:#4f8f7a;--c-m:#b07a1e;--c-st:#c0622e;--c-h:#b2423a;--c-ok:#2e7d4f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-l:#7fb2d9;--c-ls:#7ec4ab;--c-m:#e0b15a;--c-st:#e8925f;--c-h:#e7877f;--c-ok:#6fbf8a}}
+:root[data-theme="dark"]{--c-l:#7fb2d9;--c-ls:#7ec4ab;--c-m:#e0b15a;--c-st:#e8925f;--c-h:#e7877f;--c-ok:#6fbf8a}
+.set[class*="eff-"]{border-left:4px solid transparent!important;padding-left:10px!important}
+.set.eff-l{border-left-color:var(--c-l)!important}
+.set.eff-ls{border-left-color:var(--c-ls)!important}
+.set.eff-m{border-left-color:var(--c-m)!important}
+.set.eff-st{border-left-color:var(--c-st)!important}
+.set.eff-h{border-left-color:var(--c-h)!important}
+.effl.l,.ef.l,.pe.l,.opt.l{color:var(--c-l)!important;border-color:var(--c-l)!important}
+.effl.ls,.ef.ls,.pe.ls,.opt.ls{color:var(--c-ls)!important;border-color:var(--c-ls)!important}
+.effl.m,.ef.m,.pe.m,.opt.m{color:var(--c-m)!important;border-color:var(--c-m)!important}
+.effl.st,.ef.st,.pe.st,.opt.st{color:var(--c-st)!important;border-color:var(--c-st)!important}
+.effl.h,.ef.h,.pe.h,.opt.h{color:var(--c-h)!important;border-color:var(--c-h)!important}
+.tab.on,.pri,.chip.on,.sg.on,.pri2{background:var(--acc)!important;color:#fff!important}
+.sw.on{background:var(--acc)!important}
+.ck.on,.pg u{background:var(--c-ok)!important;border-color:var(--c-ok)!important}
+.pl.dn{border-color:var(--c-ok)!important}
+.prc.ok{background:transparent!important;border-color:var(--c-ok)!important}
+.plh.dn{color:var(--c-ok)!important;border-color:var(--c-ok)!important}
+.pd,.x,button[data-a="delplan"],button[data-a="delw"]{color:#b2423a!important}
+button[data-a="delplan"],button[data-a="delw"]{border-color:#b2423a!important}
 </style>
 </head>
 <body>
@@ -237,7 +260,7 @@ h1::after{background:var(--brand)}
 <div id="bar" aria-label="Подсказки"></div>
 <script>
 const K='gymlog1';
-const VER='1.10 experiment';
+const VER='1.11 experiment';
 let db={workouts:[],cur:null,sug:{},names:[],types:['Push','Pull']};
 try{const s=localStorage.getItem(K);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){}
 let cloud=null,pt=null,syncTxt='Данные только на этом устройстве';
@@ -520,7 +543,7 @@ app.addEventListener('input',e=>{
 function effFromQ(q){const m=String(q==null?'':q).match(/\d+/);if(!m)return '';const n=+m[0],L=cfg.lim;return n<=L.t?'т':n<=L.st?'ст':n<=L.s?'с':'л'}
 function paintSet(row,st){row.className='set eff-'+(EFC[st.eff]||'');const p=row.querySelector('.effl');if(p){p.textContent=EFFN[st.eff]||'нагрузка';p.className='effl ef '+(EFC[st.eff]||'')}}
 function focusSet(i,j,k){const el=app.querySelector('[data-k="'+k+'"][data-e="'+i+'"][data-s="'+j+'"]');if(el){el.focus();showBar(el)}}
-const ACC={ink:{n:'Чёрный',l:'#1d1d1d',d:'#ececec',sl:'#e8e8e8',sd:'#2c2c2c'}};
+const ACC={ink:{n:'Тёмно-синий',l:'#1f3a5f',d:'#8fb4e8',sl:'#e6edf7',sd:'#1c2b40'}};
 const CFGK='gymlog_cfg';
 const CFG0={theme:'auto',accent:'ink',size:'norm',compact:false,sound:true,vibro:true,lim:{t:2,st:3,s:4}};
 let cfg=CFG0;
